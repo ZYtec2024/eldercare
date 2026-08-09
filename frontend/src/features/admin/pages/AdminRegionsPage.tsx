@@ -327,7 +327,7 @@ export default function AdminRegionsPage() {
           allowClear
         />
 
-        <Button type="primary" icon={<PlusOutlined />} loading={saving} onClick={() => void addRegion()}>
+        <Button type="primary" icon={<PlusOutlined />} className="admin-region-create-btn" loading={saving} onClick={() => void addRegion()}>
           开通区县并绑定管理员
         </Button>
       </Card>

@@ -2490,6 +2490,10 @@ a {
   min-width: 72px;
 }
 
+.admin-region-create-btn.ant-btn {
+  margin-left: 14px;
+}
+
 @media (max-width: 575px) {
   .admin-ip-action-bar {
     width: 100%;
@@ -2502,5 +2506,10 @@ a {
   .admin-ip-action-bar .ant-btn {
     width: 100%;
     min-width: 0;
+  }
+
+  .admin-region-create-btn.ant-btn {
+    margin-left: 0;
+    width: 100%;
   }
 }
