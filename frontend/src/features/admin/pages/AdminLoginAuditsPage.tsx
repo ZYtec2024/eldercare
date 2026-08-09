@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Alert, App, Button, Card, Descriptions, Form, Input, Modal, Pagination, Space, Table, Tag, Typography } from 'antd'
+import { App, Button, Card, Descriptions, Form, Input, Modal, Pagination, Space, Table, Tag, Typography } from 'antd'
 import { Navigate } from 'react-router-dom'
 
 import { useSession } from '@/features/auth/useSession'
@@ -111,19 +111,9 @@ export default function AdminLoginAuditsPage() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <Typography.Title level={2} className="!mb-1">登录记录 / 风险 IP</Typography.Title>
-          <Typography.Text type="secondary">
-            列表默认脱敏；详情可看完整 IP。若全员都显示同一公网 IP，请在服务器 Nginx 传递真实客户端，并配置 IGNORE_CLIENT_IPS。
-          </Typography.Text>
-        </div>
+        <Typography.Title level={2} className="!mb-0">登录记录 / 风险 IP</Typography.Title>
         <Button type="primary" danger onClick={() => openBan()}>封禁风险 IP</Button>
       </div>
-      <Alert
-        showIcon
-        type="info"
-        message="连续失败、陌生 IP 可作为风险提醒。封禁后该 IP 无法登录及调用业务接口。上线经 Nginx 时请设置 X-Real-IP / X-Forwarded-For 为浏览器真实地址。"
-      />
       <Card className="!rounded-2xl" title="风险 IP 封禁名单">
         <Table<IpBlockItem>
           rowKey="blockId"
