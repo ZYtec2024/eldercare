@@ -98,7 +98,7 @@ def require_authenticated_api_session():
     raw_ip, _, _ = resolve_client_ip(request.headers, request.remote_addr)
     if is_ip_blocked(raw_ip) and request.path not in {
         "/api/auth/login",
-        "/api/auth/session",
+        "/api/auth/logout",
         "/api/auth/client-ip",
     }:
         return jsonify({"code": 403, "message": "当前网络地址存在风险，已被限制访问"}), 403

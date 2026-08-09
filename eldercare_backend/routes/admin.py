@@ -235,18 +235,33 @@ def create_ip_block():
             if not is_global:
                 return jsonify({"code": 403, "message": "仅总管理员可以管理风险 IP"}), 403
             cursor.execute(
-                """
-                INSERT INTO ip_blocklist (ip_address, reason, created_by, is_active)
-                VALUES (%s, %s, %s, TRUE)
-                ON CONFLICT (ip_address) DO UPDATE
-                SET reason = EXCLUDED.reason,
-                    created_by = EXCLUDED.created_by,
-                    is_active = TRUE
-                RETURNING block_id
-                """,
-                (ip_address, reason or None, admin_id),
+                "SELECT block_id FROM ip_blocklist WHERE ip_address = %s LIMIT 1",
+                (ip_address,),
             )
-            block_id = int(cursor.fetchone()["block_id"])
+            existing = cursor.fetchone()
+            if existing:
+                block_id = int(existing["block_id"])
+                cursor.execute(
+                    """
+                    UPDATE ip_blocklist
+                    SET reason = %s,
+                        created_by = %s,
+                        is_active = TRUE,
+                        created_at = CURRENT_TIMESTAMP
+                    WHERE block_id = %s
+                    """,
+                    (reason or None, admin_id, block_id),
+                )
+            else:
+                cursor.execute(
+                    """
+                    INSERT INTO ip_blocklist (ip_address, reason, created_by, is_active)
+                    VALUES (%s, %s, %s, TRUE)
+                    RETURNING block_id
+                    """,
+                    (ip_address, reason or None, admin_id),
+                )
+                block_id = int(cursor.fetchone()["block_id"])
             conn.commit()
             return jsonify({
                 "code": 200,
@@ -277,6 +292,29 @@ def deactivate_ip_block(block_id: int):
             )
             conn.commit()
             return jsonify({"code": 200, "message": "已解除封禁"})
+    finally:
+        conn.close()
+
+
+@admin_bp.route('/ip-blocks/active', methods=['DELETE'])
+def deactivate_all_ip_blocks():
+    """Deactivate every currently active blocked IP (root administrator only)."""
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            _, is_global, _, error = _admin_regions(cursor, session.get('user_id'))
+            if error:
+                return error
+            if not is_global:
+                return jsonify({"code": 403, "message": "仅总管理员可以管理风险 IP"}), 403
+            cursor.execute("UPDATE ip_blocklist SET is_active = FALSE WHERE is_active = TRUE")
+            affected = int(cursor.rowcount or 0)
+            conn.commit()
+            return jsonify({
+                "code": 200,
+                "message": "已解除全部生效封禁",
+                "data": {"affected": affected},
+            })
     finally:
         conn.close()
 

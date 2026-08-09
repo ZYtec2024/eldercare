@@ -2477,3 +2477,30 @@ a {
 .ant-message-notice-error .ant-message-notice-content::before { background: #ef4444; }
 .ant-message-notice-warning .ant-message-notice-content::before { background: #f59e0b; }
 .ant-message-notice-info .ant-message-notice-content::before { background: #2563eb; }
+
+.admin-ip-action-bar {
+  justify-content: flex-end;
+}
+
+.admin-ip-action-bar .ant-btn {
+  min-width: 112px;
+}
+
+.admin-ip-row-action.ant-btn {
+  min-width: 72px;
+}
+
+@media (max-width: 575px) {
+  .admin-ip-action-bar {
+    width: 100%;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px !important;
+  }
+
+  .admin-ip-action-bar .ant-space-item,
+  .admin-ip-action-bar .ant-btn {
+    width: 100%;
+    min-width: 0;
+  }
+}

@@ -126,6 +126,11 @@ export async function deactivateIpBlock(blockId: number) {
   return response.data
 }
 
+export async function deactivateAllIpBlocks() {
+  const response = await http.delete<ApiEnvelope<{ affected?: number }>>('/admin/ip-blocks/active')
+  return response.data
+}
+
 function toNumber(value: unknown, fallback = 0) {
   const parsed = Number(value)
   return Number.isFinite(parsed) ? parsed : fallback

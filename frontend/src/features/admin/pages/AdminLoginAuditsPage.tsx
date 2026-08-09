@@ -5,6 +5,7 @@ import { Navigate } from 'react-router-dom'
 import { useSession } from '@/features/auth/useSession'
 import {
   createIpBlock,
+  deactivateAllIpBlocks,
   deactivateIpBlock,
   fetchIpBlocks,
   fetchLoginAudits,
@@ -27,6 +28,9 @@ const ipSourceLabels: Record<string, string> = {
   'true-client': 'True-Client-IP',
 }
 
+const LOGIN_PAGE_SIZE = 8
+const BLOCK_PAGE_SIZE = 5
+
 export default function AdminLoginAuditsPage() {
   const { message } = App.useApp()
   const { session } = useSession()
@@ -39,41 +43,47 @@ export default function AdminLoginAuditsPage() {
   const [detail, setDetail] = useState<LoginAuditItem | null>(null)
   const [banOpen, setBanOpen] = useState(false)
   const [banSubmitting, setBanSubmitting] = useState(false)
+  const [clearSubmitting, setClearSubmitting] = useState(false)
   const [form] = Form.useForm<{ ipAddress: string; reason?: string }>()
-  const pageSize = 30
 
-  const loadAudits = () => {
+  const loadAudits = async () => {
     if (!session?.isRoot) {
       setLoading(false)
       return
     }
     setLoading(true)
-    fetchLoginAudits(session.userId, page, pageSize)
-      .then((result) => {
-        setItems(result.items)
-        setTotal(result.total)
-      })
-      .finally(() => setLoading(false))
+    try {
+      const result = await fetchLoginAudits(session.userId, page, LOGIN_PAGE_SIZE)
+      setItems(result.items)
+      setTotal(result.total)
+    } finally {
+      setLoading(false)
+    }
   }
 
-  const loadBlocks = () => {
+  const loadBlocks = async () => {
     if (!session?.isRoot) {
       setBlocksLoading(false)
       return
     }
     setBlocksLoading(true)
-    fetchIpBlocks()
-      .then(setBlocks)
-      .finally(() => setBlocksLoading(false))
+    try {
+      const result = await fetchIpBlocks()
+      setBlocks(result)
+    } catch (error: any) {
+      message.warning(error?.response?.data?.message || error?.message || '封禁列表刷新失败，请稍后重试')
+    } finally {
+      setBlocksLoading(false)
+    }
   }
 
   useEffect(() => {
-    loadAudits()
-  }, [page, session])
+    void loadAudits()
+  }, [page, session?.userId, session?.isRoot])
 
   useEffect(() => {
-    loadBlocks()
-  }, [session])
+    void loadBlocks()
+  }, [session?.userId, session?.isRoot])
 
   if (session && !session.isRoot) return <Navigate to="/admin/home" replace />
 
@@ -84,13 +94,21 @@ export default function AdminLoginAuditsPage() {
 
   const submitBan = async () => {
     const values = await form.validateFields()
+    const ipAddress = values.ipAddress.trim()
+    const reason = values.reason?.trim()
     setBanSubmitting(true)
     try {
-      await createIpBlock(values.ipAddress.trim(), values.reason?.trim())
+      const result = await createIpBlock(ipAddress, reason)
+      const blockId = Number(result.data?.block_id || Date.now())
+      setBlocks((prev) => [
+        { blockId, ipAddress, reason, createdAt: '刚刚', isActive: true },
+        ...prev.filter((item) => item.ipAddress !== ipAddress),
+      ])
       message.success('已封禁该 IP')
       setBanOpen(false)
       setDetail(null)
-      loadBlocks()
+      form.resetFields()
+      void loadBlocks()
     } catch (error: any) {
       message.error(error?.response?.data?.message || error?.message || '封禁失败')
     } finally {
@@ -101,26 +119,67 @@ export default function AdminLoginAuditsPage() {
   const unban = async (blockId: number) => {
     try {
       await deactivateIpBlock(blockId)
+      setBlocks((prev) => prev.filter((item) => item.blockId !== blockId))
       message.success('已解除封禁')
-      loadBlocks()
+      void loadBlocks()
     } catch (error: any) {
       message.error(error?.response?.data?.message || error?.message || '操作失败')
     }
   }
 
+  const unbanAll = async () => {
+    setClearSubmitting(true)
+    try {
+      const result = await deactivateAllIpBlocks()
+      setBlocks([])
+      message.success(`已解除全部生效封禁${result.data?.affected != null ? `（${result.data.affected} 条）` : ''}`)
+      void loadBlocks()
+    } catch (error: any) {
+      message.error(error?.response?.data?.message || error?.message || '解除全部封禁失败')
+    } finally {
+      setClearSubmitting(false)
+    }
+  }
+
+  const refreshPageData = () => {
+    void loadBlocks()
+    void loadAudits()
+  }
+
+  const activeBlocks = blocks.filter((item) => item.isActive)
+
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <Typography.Title level={2} className="!mb-0">登录记录 / 风险 IP</Typography.Title>
-        <Button type="primary" danger onClick={() => openBan()}>封禁风险 IP</Button>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+        <div>
+          <Typography.Title level={2} className="!mb-0">登录记录 / 风险 IP</Typography.Title>
+          <Typography.Text className="text-slate-500">查看登录来源，管理当前正在生效的风险 IP。</Typography.Text>
+        </div>
+        <Space wrap className="admin-ip-action-bar">
+          <Button loading={loading || blocksLoading} onClick={refreshPageData}>刷新</Button>
+          <Button type="primary" danger onClick={() => openBan()}>封禁风险 IP</Button>
+          <Button danger ghost loading={clearSubmitting} disabled={!activeBlocks.length} onClick={() => void unbanAll()}>
+            解除全部封禁
+          </Button>
+        </Space>
       </div>
-      <Card className="!rounded-2xl" title="风险 IP 封禁名单">
+
+      <Card
+        className="!rounded-2xl"
+        title="生效中的风险 IP"
+      >
+        <Alert
+          showIcon
+          type="info"
+          className="!mb-4"
+          message="这里仅显示当前仍在生效的封禁 IP；解除后会从列表移除，历史记录仍保留在数据库中。"
+        />
         <Table<IpBlockItem>
           rowKey="blockId"
           loading={blocksLoading}
-          dataSource={blocks}
-          pagination={false}
-          locale={{ emptyText: '暂无封禁记录' }}
+          dataSource={activeBlocks}
+          pagination={{ pageSize: BLOCK_PAGE_SIZE, showSizeChanger: false }}
+          locale={{ emptyText: '暂无生效中的封禁 IP' }}
           columns={[
             { title: 'IP', dataIndex: 'ipAddress' },
             { title: '原因', dataIndex: 'reason', render: (value?: string) => value || '-' },
@@ -134,13 +193,16 @@ export default function AdminLoginAuditsPage() {
             {
               title: '操作',
               width: 110,
-              render: (_, row) => row.isActive
-                ? <Button size="small" onClick={() => void unban(row.blockId)}>解除</Button>
-                : <span className="text-slate-400">-</span>,
+              render: (_, row) => (
+                <Button danger size="small" className="admin-ip-row-action" onClick={() => void unban(row.blockId)}>
+                  解除
+                </Button>
+              ),
             },
           ]}
         />
       </Card>
+
       <Card className="!rounded-2xl" title="登录记录">
         <Table<LoginAuditItem>
           rowKey="auditId"
@@ -175,9 +237,10 @@ export default function AdminLoginAuditsPage() {
           ]}
         />
         <div className="mt-5 flex justify-end">
-          <Pagination current={page} pageSize={pageSize} total={total} showSizeChanger={false} onChange={setPage} />
+          <Pagination current={page} pageSize={LOGIN_PAGE_SIZE} total={total} showSizeChanger={false} onChange={setPage} />
         </div>
       </Card>
+
       <Modal
         open={!!detail}
         title="登录来源详情"
@@ -212,6 +275,7 @@ export default function AdminLoginAuditsPage() {
           </Space>
         ) : null}
       </Modal>
+
       <Modal
         open={banOpen}
         title="封禁风险 IP"
