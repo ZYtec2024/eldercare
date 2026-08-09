@@ -446,7 +446,7 @@ export default function VolunteerDispatchPage() {
     try {
       let position: { lng: number; lat: number; accuracyMeters?: number; fromGps?: boolean } | undefined
       if (action === 'start') {
-        const fix = await captureBrowserLocation({ timeoutMs: 15_000 })
+        const fix = await captureBrowserLocation({ timeoutMs: 8_000, fast: true })
         position = {
           lng: fix.lng,
           lat: fix.lat,
@@ -653,7 +653,7 @@ export default function VolunteerDispatchPage() {
             {inviteTasks.map((task) => (
             <Card
               key={task.order_id}
-              className="!rounded-2xl"
+              className="!rounded-2xl volunteer-invite-card"
               title={<Space><Tag color={task.urgency === 'sos' ? 'red' : task.dispatch_phase === 'top1' ? 'purple' : 'blue'}>{task.urgency === 'sos' ? 'SOS强制派单' : task.dispatch_phase === 'top1' ? 'Top1 专属确认' : task.dispatch_phase === 'top3' ? 'Top3 抢单' : task.dispatch_phase === 'top10' ? 'Top10 扩散抢单' : `推荐 #${task.candidate_rank}`}</Tag><span>{task.service_type}</span></Space>}
               extra={<Tag color="orange">待响应</Tag>}
             >

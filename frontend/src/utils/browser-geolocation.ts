@@ -263,8 +263,10 @@ function mapBrowserError(
  */
 export async function captureBrowserLocation(options?: {
   timeoutMs?: number
+  fast?: boolean
 }): Promise<BrowserGeoFix> {
   const timeoutMs = options?.timeoutMs ?? 15_000
+  const fast = options?.fast ?? false
 
   if (typeof window !== 'undefined' && !window.isSecureContext && !isLocalHostName(window.location.hostname)) {
     throw new Error(insecureContextMessage())
@@ -274,6 +276,26 @@ export async function captureBrowserLocation(options?: {
   let lastBrowserError: GeolocationPositionError | null = null
   const browserAllowed = permission !== 'denied'
   let best: BrowserGeoFix | null = null
+
+  if (fast) {
+    if (!browserAllowed) throw new Error(edgeDeniedMessage(permission))
+    try {
+      best = await watchBestBrowserLocation(Math.min(timeoutMs, 6_000))
+    } catch (err) {
+      if (err && typeof err === 'object' && 'code' in err) {
+        lastBrowserError = err as GeolocationPositionError
+      }
+      try {
+        best = await getCurrentBrowserLocation(Math.min(timeoutMs, 3_000), false)
+      } catch (err2) {
+        if (err2 && typeof err2 === 'object' && 'code' in err2) {
+          lastBrowserError = err2 as GeolocationPositionError
+        }
+      }
+    }
+    if (best) return best
+    throw mapBrowserError(lastBrowserError, permission)
+  }
 
   if (browserAllowed) {
     try {

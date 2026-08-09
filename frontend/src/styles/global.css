@@ -1610,10 +1610,26 @@ a {
   .bind-elder-title-row {
     flex-wrap: nowrap;
     gap: 6px;
+    justify-content: flex-start;
+    overflow-x: auto;
+    overflow-y: hidden;
+    width: max-content;
+    min-width: 100%;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  .bind-elder-title-row > * {
+    flex: 0 0 auto;
+  }
+
+  .bind-elder-name {
+    white-space: nowrap;
   }
 
   .bind-elder-inline-actions {
-    margin-left: auto;
+    margin-left: 8px;
     flex-shrink: 0;
   }
 
@@ -1624,6 +1640,27 @@ a {
 
   .bind-elder-list-item.ant-list-item {
     align-items: flex-start !important;
+  }
+
+  .bind-elder-list-item .ant-list-item-meta,
+  .bind-elder-list-item .ant-list-item-meta-content {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .bind-elder-list-item .ant-list-item-meta-title {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  .bind-elder-list-item .ant-list-item-meta-description {
+    max-width: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
   }
 
 
@@ -1660,6 +1697,131 @@ a {
     max-width: 100%;
   }
 
+  .mobile-progress-card,
+  .mobile-progress-card .ant-card-body,
+  .mobile-progress-card .ant-card-head,
+  .family-live-order-card,
+  .family-live-order-card .ant-card-body,
+  .family-live-order-card .ant-card-head,
+  .volunteer-invite-card,
+  .volunteer-invite-card .ant-card-body,
+  .volunteer-invite-card .ant-card-head {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .mobile-progress-card .service-address-line {
+    overflow-x: visible !important;
+  }
+
+  .mobile-progress-card .service-address-line span {
+    display: block !important;
+    max-width: 100%;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .family-live-order-card .ant-card-head-title,
+  .volunteer-invite-card .ant-card-head-title {
+    min-width: 0 !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .family-live-order-card .ant-card-extra,
+  .volunteer-invite-card .ant-card-extra {
+    flex-shrink: 0;
+    margin-inline-start: 8px !important;
+  }
+
+  .family-live-order-card .service-address-line,
+  .family-live-elder-card .service-address-line,
+  .volunteer-invite-card .service-address-line {
+    display: block;
+    overflow-x: auto !important;
+    white-space: nowrap;
+  }
+
+  .family-live-order-card .service-address-line span,
+  .family-live-elder-card .service-address-line span,
+  .volunteer-invite-card .service-address-line span {
+    white-space: nowrap !important;
+  }
+
+  .volunteer-invite-card .grid.grid-cols-4 {
+    display: flex !important;
+    overflow-x: auto;
+    gap: 8px !important;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .volunteer-invite-card .grid.grid-cols-4 > div {
+    flex: 0 0 70px;
+    border-radius: 12px;
+    background: #f8fafc;
+    padding: 8px 6px;
+  }
+
+  .profile-page > .ant-card,
+  .profile-page .ant-card {
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .profile-page .ant-card-head {
+    min-height: 42px !important;
+    padding-inline: 12px !important;
+  }
+
+  .profile-page .ant-card-head-title,
+  .profile-page .ant-card-extra {
+    padding-block: 8px !important;
+  }
+
+  .profile-page .ant-card-body {
+    padding: 14px !important;
+  }
+
+  .profile-page .ant-card-extra .ant-btn,
+  .profile-page-header .ant-btn {
+    height: 30px !important;
+    padding-inline: 10px !important;
+    font-size: 13px !important;
+    border-radius: 10px !important;
+  }
+
+  .profile-page .ant-card-head-title,
+  .profile-page .ant-card-title {
+    font-size: 15px !important;
+  }
+
+  .profile-page .space-y-3 > div[class*="rounded-xl"] {
+    padding: 12px !important;
+    min-width: 0;
+  }
+
+  .profile-page .space-y-3 > div[class*="rounded-xl"] > div:first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .profile-page .space-y-3 .ant-space {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .profile-page .space-y-3 .ant-space .ant-btn {
+    flex: 0 0 auto;
+    height: 30px !important;
+    padding-inline: 9px !important;
+    font-size: 12px !important;
+  }
+
   .live-arrival-estimate--triple {
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 5px !important;
@@ -1691,6 +1853,26 @@ a {
   .mobile-map-card .ant-card-extra .map-expand-btn.ant-btn {
     height: 24px !important;
     min-width: auto !important;
+  }
+
+  .mobile-map-card .ant-card-head {
+    min-height: 40px !important;
+    padding: 0 12px !important;
+  }
+
+  .mobile-map-card .ant-card-head-title {
+    padding: 8px 0 !important;
+    font-size: 14px !important;
+  }
+
+  .mobile-map-card .ant-card-extra {
+    padding: 0 !important;
+  }
+
+  .mobile-map-card .ant-card-extra .map-expand-btn.ant-btn {
+    width: auto !important;
+    padding-inline: 9px !important;
+    box-shadow: none !important;
   }
 
   .onboarding-guide-modal {

@@ -78,7 +78,7 @@ export default function FamilyLiveTrackingPage() {
           {liveOrders.length ? liveOrders.map((order) => (
             <Card
               key={order.order_id}
-              className="!rounded-2xl"
+              className="!rounded-2xl family-live-order-card"
               title={<span className="whitespace-nowrap">{order.service_type}</span>}
               extra={<Tag color={order.location_sharing_active ? 'green' : 'orange'}>{statusLabel[order.status] || order.status}</Tag>}
             >

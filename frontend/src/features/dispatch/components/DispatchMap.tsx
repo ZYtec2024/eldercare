@@ -314,10 +314,20 @@ export function DispatchMap({
       mapRef.current = map
       // Desktop/mobile layouts often finish sizing after Map() constructs; force a
       // resize so canvas is not stuck at 0×0 (blank gray box with no tiles).
-      const resize = () => map.resize?.()
+      const resize = () => {
+        map.resize?.()
+        window.setTimeout(() => map.resize?.(), 40)
+      }
       requestAnimationFrame(resize)
-      window.setTimeout(resize, 120)
-      window.setTimeout(resize, 480)
+      const resizeTimers = [120, 480, 1000, 1800].map((delay) => window.setTimeout(resize, delay))
+      const resizeOnVisible = () => {
+        if (document.hidden) return
+        window.setTimeout(resize, 80)
+      }
+      const resizeOnFocus = () => window.setTimeout(resize, 80)
+      document.addEventListener('visibilitychange', resizeOnVisible)
+      window.addEventListener('focus', resizeOnFocus)
+      window.addEventListener('orientationchange', resizeOnFocus)
       const ro = typeof ResizeObserver !== 'undefined' && containerRef.current
         ? new ResizeObserver(() => resize())
         : null
@@ -347,7 +357,15 @@ export function DispatchMap({
       }
       animationFrameRef.current = requestAnimationFrame(animateTrips)
       setStatus('ready')
-      ;(map as { __resizeObserver?: ResizeObserver | null }).__resizeObserver = ro
+      ;(map as {
+        __resizeObserver?: ResizeObserver | null
+        __resizeTimers?: number[]
+        __resizeOnVisible?: () => void
+        __resizeOnFocus?: () => void
+      }).__resizeObserver = ro
+      ;(map as { __resizeTimers?: number[] }).__resizeTimers = resizeTimers
+      ;(map as { __resizeOnVisible?: () => void }).__resizeOnVisible = resizeOnVisible
+      ;(map as { __resizeOnFocus?: () => void }).__resizeOnFocus = resizeOnFocus
     }).catch((reason: Error) => { if (alive) { setError(amapLoadHint(reason.message)); setStatus('error') } })
     return () => {
       alive = false
@@ -356,8 +374,19 @@ export function DispatchMap({
       if (animationFrameRef.current != null) cancelAnimationFrame(animationFrameRef.current)
       animatedTripsRef.current.forEach((trip) => trip.marker.setMap?.(null))
       animatedTripsRef.current.clear()
-      const map = mapRef.current as { __resizeObserver?: ResizeObserver | null } | null
+      const map = mapRef.current as {
+        __resizeObserver?: ResizeObserver | null
+        __resizeTimers?: number[]
+        __resizeOnVisible?: () => void
+        __resizeOnFocus?: () => void
+      } | null
       map?.__resizeObserver?.disconnect?.()
+      map?.__resizeTimers?.forEach((timer) => window.clearTimeout(timer))
+      if (map?.__resizeOnVisible) document.removeEventListener('visibilitychange', map.__resizeOnVisible)
+      if (map?.__resizeOnFocus) {
+        window.removeEventListener('focus', map.__resizeOnFocus)
+        window.removeEventListener('orientationchange', map.__resizeOnFocus)
+      }
       mapRef.current?.destroy?.()
       mapRef.current = null
     }
