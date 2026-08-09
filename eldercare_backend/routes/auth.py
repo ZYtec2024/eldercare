@@ -270,6 +270,26 @@ def register():
         conn.close()
 
 # 2. 登录 (同步志愿者审核状态)
+@auth_bp.route('/client-ip', methods=['GET'])
+def client_ip_debug():
+    """Return how this request's client IP is resolved (for Nginx/proxy checks)."""
+    raw_ip, masked_ip, ip_source = resolve_client_ip(request.headers, request.remote_addr)
+    return api_response(
+        {
+            "code": 200,
+            "message": "ok",
+            "data": {
+                "remoteAddr": request.remote_addr,
+                "xRealIp": request.headers.get("X-Real-IP"),
+                "xForwardedFor": request.headers.get("X-Forwarded-For"),
+                "resolvedIp": raw_ip,
+                "maskedIp": masked_ip,
+                "source": ip_source,
+            },
+        }
+    )
+
+
 @auth_bp.route('/login', methods=['POST'])
 def login():
     data = request.get_json(silent=True) or {}

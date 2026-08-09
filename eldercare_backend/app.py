@@ -77,6 +77,7 @@ _PUBLIC_API_PATHS = {
     "/api/auth/login",
     "/api/auth/logout",
     "/api/auth/session",
+    "/api/auth/client-ip",
     "/api/auth/register",
     "/api/auth/forgot-password",
     "/api/auth/regions/children",
@@ -95,7 +96,11 @@ def require_authenticated_api_session():
     if request.method == "OPTIONS" or not request.path.startswith("/api/"):
         return None
     raw_ip, _, _ = resolve_client_ip(request.headers, request.remote_addr)
-    if is_ip_blocked(raw_ip) and request.path not in {"/api/auth/login", "/api/auth/session"}:
+    if is_ip_blocked(raw_ip) and request.path not in {
+        "/api/auth/login",
+        "/api/auth/session",
+        "/api/auth/client-ip",
+    }:
         return jsonify({"code": 403, "message": "当前网络地址存在风险，已被限制访问"}), 403
     portal_token = str(request.headers.get(PORTAL_SESSION_HEADER) or "").strip()
     if portal_token:
